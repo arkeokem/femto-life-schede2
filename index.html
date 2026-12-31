@@ -51,7 +51,7 @@ async function carica(){
 
   const uniche=new Map();
   data.tree.forEach(file=>{
-   if(file.type==="blob" && /^FL-\d{3}-.*\.pdf$/i.test(file.path)){
+  if(file.type==="blob" && /\.pdf$/i.test(file.path)){ 
     uniche.set(file.path,file);
    }
   });
