@@ -64,13 +64,17 @@ async function carica(){
 }
 
 function mostra(){
- const q=document.getElementById("cerca").value.toLowerCase();
- const risultati=schede.filter(f=>f.name.toLowerCase().includes(q));
- document.getElementById("status").textContent=
-  risultati.length+" schede trovate · "+schede.length+" PDF nell'archivio";
- document.getElementById("elenco").innerHTML=risultati.map(f=>
-  `<a class="scheda" href="${f.name}" target="_blank">${f.name.replace(".pdf","")} ↗</a>`
- ).join("");
+  const q = document.getElementById("cerca").value.toLowerCase().trim();
+  const risultati = q
+    ? schede.filter(f => f.name.toLowerCase().includes(q))
+    : schede;
+
+  document.getElementById("status").textContent =
+    risultati.length + " schede trovate su " + schede.length + " nell'archivio";
+
+  document.getElementById("elenco").innerHTML = risultati.map(f =>
+    `<a class="scheda" href="${f.name}" target="_blank">${f.name.replace(".pdf","")}</a>`
+  ).join("");
 }
 document.getElementById("cerca").addEventListener("input",mostra);
 carica();
