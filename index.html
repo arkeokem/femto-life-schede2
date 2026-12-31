@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FEMTO | LIFE – Archivio Schede 2</title>
+<title>FEMTO | LIFE - Archivio Schede 2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f4f0;color:#173b4a;font-family:Arial,sans-serif}
@@ -26,18 +26,15 @@ footer{text-align:center;padding:35px;color:#78888d;font-size:13px}
 <h1>FEMTO | LIFE</h1>
 <p>ARCHIVIO DELLE 120 SCHEDE PERSONALI · ARKEOKEM</p>
 </header>
-
 <main>
 <div class="intro">
 <h2>Le tue Schede 2</h2>
 <p>Cerca una scheda attraverso il codice personale o il codice identificativo.</p>
 </div>
-
 <input id="cerca" type="search" placeholder="Cerca codice o scheda...">
 <div id="status">Caricamento archivio...</div>
 <div id="elenco"></div>
 </main>
-
 <footer>© 2026 ARKEOKEM · FEMTO | LIFE</footer>
 
 <script>
@@ -48,19 +45,25 @@ async function carica(){
  const status=document.getElementById("status");
  try{
   const response=await fetch(API);
-  if(!response.ok) throw new Error("Archivio non raggiungibile");
+  if(!response.ok) throw new Error("Archivio GitHub non raggiungibile");
   const data=await response.json();
   if(data.truncated) throw new Error("Elenco GitHub incompleto");
 
-  schede=data.tree
-   .filter(f=>f.type==="blob" && /^FL-\d+.*\.pdf$/i.test(f.path))
-   .map(f=>({
-    name:f.path.split("/").pop(),
-    path:f.path
-   }))
-   .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const uniche=new Map();
+  data.tree.forEach(file=>{
+   if(file.type==="blob" && /^FL-\d{3}-.*\.pdf$/i.test(file.path)){
+    uniche.set(file.path,file);
+   }
+  });
+
+  schede=Array.from(uniche.values()).sort((a,b)=>
+   a.path.localeCompare(b.path,undefined,{numeric:true})
+  );
 
   mostra();
+  if(schede.length!==120){
+   status.textContent="ATTENZIONE: trovate "+schede.length+" schede PDF. Il totale atteso è 120.";
+  }
  }catch(error){
   status.textContent="Errore nel caricamento dell'archivio. Riprova tra poco.";
   console.error(error);
@@ -69,14 +72,15 @@ async function carica(){
 
 function mostra(){
  const q=document.getElementById("cerca").value.trim().toLowerCase();
- const risultati=schede.filter(f=>f.name.toLowerCase().includes(q));
+ const risultati=schede.filter(f=>f.path.toLowerCase().includes(q));
  document.getElementById("status").textContent=
-  risultati.length+" schede trovate su "+schede.length+" nell'archivio";
+ risultati.length+" schede trovate su "+schede.length+" nell'archivio";
 
  document.getElementById("elenco").innerHTML=risultati.map(f=>{
-  const url="https://github.com/arkeokem/femto-life-schede2/blob/main/"+
+  const nome=f.path.split("/").pop();
+  const url="https://raw.githubusercontent.com/arkeokem/femto-life-schede2/main/"+
    f.path.split("/").map(encodeURIComponent).join("/");
-  return `<a class="scheda" href="${url}" target="_blank" rel="noopener">${f.name.replace(/\.pdf$/i,"")}</a>`;
+  return `<a class="scheda" href="${url}" target="_blank" rel="noopener">${nome.replace(/\.pdf$/i,"")}</a>`;
  }).join("");
 }
 
