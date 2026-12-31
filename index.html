@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FEMTO | LIFE - Archivio Schede 2</title>
+<title>FEMTO | LIFE – Archivio Schede 2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f4f0;color:#173b4a;font-family:Arial,sans-serif}
@@ -31,60 +30,61 @@ footer{text-align:center;padding:35px;color:#78888d;font-size:13px}
 <h2>Le tue Schede 2</h2>
 <p>Cerca una scheda attraverso il codice personale o il codice identificativo.</p>
 </div>
-<input id="cerca" type="search" placeholder="Cerca codice o scheda...">
-<div id="status">Caricamento archivio...</div>
+<input id="cerca" type="search" placeholder="Cerca codice o scheda…" autocomplete="off">
+<div id="status" aria-live="polite">Caricamento archivio…</div>
 <div id="elenco"></div>
 </main>
 <footer>© 2026 ARKEOKEM · FEMTO | LIFE</footer>
-
 <script>
-const API="https://api.github.com/repos/arkeokem/femto-life-schede2/git/trees/main?recursive=1";
-let schede=[];
+const TREE_API = "https://api.github.com/repos/arkeokem/femto-life-schede2/git/trees/main?recursive=1";
+const PAGES_BASE = "https://arkeokem.github.io/femto-life-schede2/";
+let schede = [];
 
 async function carica(){
- const status=document.getElementById("status");
- try{
-  const response=await fetch(API);
-  if(!response.ok) throw new Error("Archivio GitHub non raggiungibile");
-  const data=await response.json();
-  if(data.truncated) throw new Error("Elenco GitHub incompleto");
+  const status = document.getElementById("status");
+  try{
+    const response = await fetch(TREE_API, {headers:{"Accept":"application/vnd.github+json"}});
+    if(!response.ok) throw new Error("GitHub API: " + response.status);
+    const data = await response.json();
+    if(!Array.isArray(data.tree)) throw new Error("Indice GitHub non valido");
+    if(data.truncated) throw new Error("GitHub ha restituito un indice incompleto");
 
-  const uniche=new Map();
-  data.tree.forEach(file=>{
-  if(file.type==="blob" && /\.pdf$/i.test(file.path)){ 
-    uniche.set(file.path,file);
-   }
-  });
-
-  schede=Array.from(uniche.values()).sort((a,b)=>
-   a.path.localeCompare(b.path,undefined,{numeric:true})
-  );
-
-  mostra();
-  if(schede.length!==120){
-   status.textContent="ATTENZIONE: trovate "+schede.length+" schede PDF. Il totale atteso è 120.";
+    const unici = new Map();
+    data.tree.forEach(item => {
+      if(item.type === "blob" && /^FL-\d{3}-.*\.pdf$/i.test(item.path)){
+        unici.set(item.path, item);
+      }
+    });
+    schede = Array.from(unici.values()).sort((a,b) =>
+      a.path.localeCompare(b.path, "it", {numeric:true})
+    );
+    mostra();
+    if(schede.length !== 120){
+      status.textContent = "ATTENZIONE: trovate " + schede.length + " schede PDF. Il totale atteso è 120. I file non sono stati modificati.";
+    }else{
+      status.textContent = "Archivio completo: 120 schede disponibili.";
+    }
+  }catch(error){
+    status.textContent = "Errore nel caricamento dell’archivio. Riprova tra poco.";
+    console.error(error);
   }
- }catch(error){
-  status.textContent="Errore nel caricamento dell'archivio. Riprova tra poco.";
-  console.error(error);
- }
 }
 
 function mostra(){
- const q=document.getElementById("cerca").value.trim().toLowerCase();
- const risultati=schede.filter(f=>f.path.toLowerCase().includes(q));
- document.getElementById("status").textContent=
- risultati.length+" schede trovate su "+schede.length+" nell'archivio";
-
- document.getElementById("elenco").innerHTML=risultati.map(f=>{
-  const nome=f.path.split("/").pop();
-  const url="https://raw.githubusercontent.com/arkeokem/femto-life-schede2/main/"+
-   f.path.split("/").map(encodeURIComponent).join("/");
-  return `<a class="scheda" href="${url}" target="_blank" rel="noopener">${nome.replace(/\.pdf$/i,"")}</a>`;
- }).join("");
+  const q = document.getElementById("cerca").value.trim().toLowerCase();
+  const risultati = schede.filter(item => item.path.toLowerCase().includes(q));
+  const elenco = document.getElementById("elenco");
+  document.getElementById("status").textContent =
+    risultati.length + " schede trovate su " + schede.length + " nell’archivio";
+  elenco.innerHTML = risultati.map(item => {
+    const nome = item.path.split("/").pop();
+    const percorso = item.path.split("/").map(encodeURIComponent).join("/");
+    const url = PAGES_BASE + percorso;
+    return `<a class="scheda" href="${url}" target="_blank" rel="noopener">${nome.replace(/\.pdf$/i, "")}</a>`;
+  }).join("");
 }
 
-document.getElementById("cerca").addEventListener("input",mostra);
+document.getElementById("cerca").addEventListener("input", mostra);
 carica();
 </script>
 </body>
