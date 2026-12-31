@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -15,7 +16,7 @@ main{max-width:1000px;margin:35px auto;padding:0 18px}
 input{width:100%;padding:16px;border:1px solid #b8c8cc;border-radius:5px;font-size:16px}
 #status{margin:18px 0;color:#607780}
 #elenco{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-a.scheda{display:block;background:white;padding:17px;border-radius:5px;border:1px solid #dce3e3;color:#174b60;text-decoration:none}
+a.scheda{display:block;background:white;padding:17px;border-radius:5px;border:1px solid #dce3e3;color:#174b60;text-decoration:none;overflow-wrap:anywhere}
 a.scheda:hover{border-color:#249fc2;background:#f0fbfd}
 footer{text-align:center;padding:35px;color:#78888d;font-size:13px}
 </style>
@@ -25,55 +26,60 @@ footer{text-align:center;padding:35px;color:#78888d;font-size:13px}
 <h1>FEMTO | LIFE</h1>
 <p>ARCHIVIO DELLE 120 SCHEDE PERSONALI · ARKEOKEM</p>
 </header>
+
 <main>
 <div class="intro">
 <h2>Le tue Schede 2</h2>
 <p>Cerca una scheda attraverso il codice personale o il codice identificativo.</p>
 </div>
-<input id="cerca" type="search" placeholder="Cerca codice o scheda…">
-<div id="status">Caricamento archivio…</div>
+
+<input id="cerca" type="search" placeholder="Cerca codice o scheda...">
+<div id="status">Caricamento archivio...</div>
 <div id="elenco"></div>
 </main>
+
 <footer>© 2026 ARKEOKEM · FEMTO | LIFE</footer>
+
 <script>
-const API="https://api.github.com/repos/arkeokem/femto-life-schede2/contents/";
+const API="https://api.github.com/repos/arkeokem/femto-life-schede2/git/trees/main?recursive=1";
 let schede=[];
 
 async function carica(){
-  const status=document.getElementById("status");
-  try{
-   const files = [];
-for (let page = 1; page <= 2; page++) {
-  const response = await fetch(API + "?per_page=100&page=" + page);
-  if (!response.ok) throw new Error("Archivio non raggiungibile");
-  const batch = await response.json();
-  files.push(...batch);
-  if (batch.length < 100) break;
-}
-    schede=files
-      .filter(f=>f.type==="file" && /^FL-\d+.*\.pdf$/i.test(f.name))
-      .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ const status=document.getElementById("status");
+ try{
+  const response=await fetch(API);
+  if(!response.ok) throw new Error("Archivio non raggiungibile");
+  const data=await response.json();
+  if(data.truncated) throw new Error("Elenco GitHub incompleto");
 
-    mostra();
-  }catch(e){
-    status.textContent="Impossibile caricare l'archivio. Riprova tra poco.";
-  }
-}
+  schede=data.tree
+   .filter(f=>f.type==="blob" && /^FL-\d+.*\.pdf$/i.test(f.path))
+   .map(f=>({
+    name:f.path.split("/").pop(),
+    path:f.path
+   }))
+   .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 
+  mostra();
+ }catch(error){
+  status.textContent="Errore nel caricamento dell'archivio. Riprova tra poco.";
+  console.error(error);
+ }
+}
 
 function mostra(){
-  const q = document.getElementById("cerca").value.toLowerCase().trim();
-  const risultati = q
-    ? schede.filter(f => f.name.toLowerCase().includes(q))
-    : schede;
+ const q=document.getElementById("cerca").value.trim().toLowerCase();
+ const risultati=schede.filter(f=>f.name.toLowerCase().includes(q));
+ document.getElementById("status").textContent=
+  risultati.length+" schede trovate su "+schede.length+" nell'archivio";
 
-  document.getElementById("status").textContent =
-    risultati.length + " schede trovate su " + schede.length + " nell'archivio";
-
-  document.getElementById("elenco").innerHTML = risultati.map(f =>
-    `<a class="scheda" href="${f.name}" target="_blank">${f.name.replace(".pdf","")}</a>`
-  ).join("");
+ document.getElementById("elenco").innerHTML=risultati.map(f=>{
+  const url="https://github.com/arkeokem/femto-life-schede2/blob/main/"+
+   f.path.split("/").map(encodeURIComponent).join("/");
+  return `<a class="scheda" href="${url}" target="_blank" rel="noopener">${f.name.replace(/\.pdf$/i,"")}</a>`;
+ }).join("");
 }
+
 document.getElementById("cerca").addEventListener("input",mostra);
 carica();
 </script>
