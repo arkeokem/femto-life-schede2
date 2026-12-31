@@ -42,16 +42,14 @@ let schede=[];
 async function carica(){
   const status=document.getElementById("status");
   try{
-    const pagine=await Promise.all([
-      fetch(API+"?per_page=100&page=1"),
-      fetch(API+"?per_page=100&page=2")
-    ]);
-
-    if(pagine.some(r=>!r.ok)) throw new Error("Archivio non raggiungibile");
-
-    const risultati=await Promise.all(pagine.map(r=>r.json()));
-    const files=risultati.flat();
-
+   const files = [];
+for (let page = 1; page <= 2; page++) {
+  const response = await fetch(API + "?per_page=100&page=" + page);
+  if (!response.ok) throw new Error("Archivio non raggiungibile");
+  const batch = await response.json();
+  files.push(...batch);
+  if (batch.length < 100) break;
+}
     schede=files
       .filter(f=>f.type==="file" && /^FL-\d+.*\.pdf$/i.test(f.name))
       .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
