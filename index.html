@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FEMTO | LIFE – Archivio Schede 2</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4f0;color:#173b4a;font-family:Arial,sans-serif}
+header{background:#102f40;color:white;padding:35px 20px;text-align:center}
+header h1{margin:0;font-size:30px;letter-spacing:2px}
+header p{color:#c8dce2;margin:12px 0 0}
+main{max-width:1000px;margin:35px auto;padding:0 18px}
+.intro{text-align:center;margin-bottom:25px}
+input{width:100%;padding:16px;border:1px solid #b8c8cc;border-radius:5px;font-size:16px}
+#status{margin:18px 0;color:#607780}
+#elenco{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+a.scheda{display:block;background:white;padding:17px;border-radius:5px;border:1px solid #dce3e3;color:#174b60;text-decoration:none}
+a.scheda:hover{border-color:#249fc2;background:#f0fbfd}
+footer{text-align:center;padding:35px;color:#78888d;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>FEMTO | LIFE</h1>
+<p>ARCHIVIO DELLE 120 SCHEDE PERSONALI · ARKEOKEM</p>
+</header>
+<main>
+<div class="intro">
+<h2>Le tue Schede 2</h2>
+<p>Cerca una scheda attraverso il codice personale o il codice identificativo.</p>
+</div>
+<input id="cerca" type="search" placeholder="Cerca codice o scheda…">
+<div id="status">Caricamento archivio…</div>
+<div id="elenco"></div>
+</main>
+<footer>© 2026 ARKEOKEM · FEMTO | LIFE</footer>
+<script>
+const API="https://api.github.com/repos/arkeokem/femto-life-schede2/contents/";
+let schede=[];
+
+async function carica(){
+ const status=document.getElementById("status");
+ try{
+  const risposta=await fetch(API);
+  if(!risposta.ok) throw new Error("Archivio non raggiungibile");
+  const files=await risposta.json();
+  schede=files.filter(f=>f.type==="file" && /^FL-\d+.*\.pdf$/i.test(f.name))
+    .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  mostra();
+ }catch(e){
+  status.textContent="Impossibile caricare l'archivio. Riprova tra poco.";
+ }
+}
+
+function mostra(){
+ const q=document.getElementById("cerca").value.toLowerCase();
+ const risultati=schede.filter(f=>f.name.toLowerCase().includes(q));
+ document.getElementById("status").textContent=
+  risultati.length+" schede trovate · "+schede.length+" PDF nell'archivio";
+ document.getElementById("elenco").innerHTML=risultati.map(f=>
+  `<a class="scheda" href="${f.name}" target="_blank">${f.name.replace(".pdf","")} ↗</a>`
+ ).join("");
+}
+document.getElementById("cerca").addEventListener("input",mostra);
+carica();
+</script>
+</body>
+</html>
