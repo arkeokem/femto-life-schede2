@@ -40,17 +40,27 @@ const API="https://api.github.com/repos/arkeokem/femto-life-schede2/contents/";
 let schede=[];
 
 async function carica(){
- const status=document.getElementById("status");
- try{
-  const risposta=await fetch(API);
-  if(!risposta.ok) throw new Error("Archivio non raggiungibile");
-  const files=await risposta.json();
-  schede=files.filter(f=>f.type==="file" && /^FL-\d+.*\.pdf$/i.test(f.name))
-    .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  mostra();
- }catch(e){
-  status.textContent="Impossibile caricare l'archivio. Riprova tra poco.";
- }
+  const status=document.getElementById("status");
+  try{
+    const pagine=await Promise.all([
+      fetch(API+"?per_page=100&page=1"),
+      fetch(API+"?per_page=100&page=2")
+    ]);
+
+    if(pagine.some(r=>!r.ok)) throw new Error("Archivio non raggiungibile");
+
+    const risultati=await Promise.all(pagine.map(r=>r.json()));
+    const files=risultati.flat();
+
+    schede=files
+      .filter(f=>f.type==="file" && /^FL-\d+.*\.pdf$/i.test(f.name))
+      .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+
+    mostra();
+  }catch(e){
+    status.textContent="Impossibile caricare l'archivio. Riprova tra poco.";
+  }
+}
 }
 
 function mostra(){
